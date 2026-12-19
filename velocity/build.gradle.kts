@@ -1,6 +1,6 @@
 plugins {
     id("pq.platform-conventions")
-    id("xyz.jpenilla.run-velocity") version "3.1.0"
+    id("xyz.jpenilla.run-velocity") version "3.2.0"
 }
 
 java {
