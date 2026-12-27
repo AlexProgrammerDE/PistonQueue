@@ -62,7 +62,9 @@ public final class QueueListenerVelocity extends QueueListenerShared {
 
   @Subscribe
   public void onSend(ServerPreConnectEvent event) {
-    onPreConnect(wrap(event));
+    if (event.getResult().isAllowed()) {
+      onPreConnect(wrap(event));
+    }
   }
 
   private PQServerPreConnectEvent wrap(ServerPreConnectEvent event) {
@@ -73,8 +75,19 @@ public final class QueueListenerVelocity extends QueueListenerShared {
       }
 
       @Override
+      public Optional<String> getSource() {
+        return Optional.ofNullable(event.getPreviousServer()).map(RegisteredServer::getServerInfo).map(ServerInfo::getName);
+      }
+
+      @Override
       public Optional<String> getTarget() {
         return event.getResult().getServer().map(RegisteredServer::getServerInfo).map(ServerInfo::getName);
+      }
+
+      @Override
+      public void deny(String message) {
+        event.setResult(ServerPreConnectEvent.ServerResult.denied());
+        getPlayer().disconnect(message);
       }
 
       @Override

@@ -71,6 +71,25 @@ class KickEventHandlerTest {
   }
 
   @Test
+  void doesNotClaimARedirectToAnUnavailableQueue() {
+    Config config = createConfigWithTarget("target");
+    config.setIfTargetDownSendToQueue(true);
+    config.setKickWhenDown(true);
+    config.setDownWordList(List.of("down"));
+    var plugin = new QueueTestUtils.TestQueuePlugin(config);
+    var environment = new QueueEnvironment(plugin, plugin::getConfiguration, Set::of);
+    var handler = new KickEventHandler(config, environment, new QueueServerSelector(environment));
+    var player = plugin.registerPlayer("Example");
+    var event = QueueTestUtils.kickEvent(player, "target", "Server down");
+
+    handler.handleKick(event);
+
+    assertTrue(event.getCancelServer().isEmpty());
+    assertTrue(player.getMessages().isEmpty());
+    assertTrue(QueueTestUtils.defaultQueueType(config).getQueueMap().isEmpty());
+  }
+
+  @Test
   void doesNotRedirectWhenQueueRedirectionDisabled() {
     Config config = createConfigWithTarget("target");
     config.setIfTargetDownSendToQueue(false);

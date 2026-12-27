@@ -62,8 +62,8 @@ public final class KickEventHandler {
       config.downWordList().stream()
         .filter(word -> kickReason.contains(word.toLowerCase(Locale.ROOT)))
         .findFirst()
-        .ifPresent(word -> {
-          String selectedQueueServer = queueServerSelector.selectQueueServer(group);
+        .flatMap(word -> queueServerSelector.findAvailableQueueServer(group))
+        .ifPresent(selectedQueueServer -> {
           event.setCancelServer(selectedQueueServer);
           event.getPlayer().sendMessage(config.ifTargetDownSendToQueueMessage());
 

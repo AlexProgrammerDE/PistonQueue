@@ -19,8 +19,7 @@ It is a recreation of the 2b2t.org queue system design, but adds a lot of featur
 * Queue system with reserved slots.
 * Shadow-banning players.
 * Built-in support for forcing people into the end void.
-* Auth server support for cracked (offline mode: false) servers. 
-* Joining the auth server first before the queue server.
+* Queue transfers from a lobby or login server after it requests a connection.
 
 ## Setup
 
@@ -30,6 +29,42 @@ Check out the [wiki](https://github.com/AlexProgrammerDE/PistonQueue/wiki) for a
 - [Configuration](https://github.com/AlexProgrammerDE/PistonQueue/wiki/Configuration)
 - [Commands & Permissions](https://github.com/AlexProgrammerDE/PistonQueue/wiki/Commands-and-Permissions)
 - [FAQ & Troubleshooting](https://github.com/AlexProgrammerDE/PistonQueue/wiki/FAQ)
+
+### After login, the player stays in the lobby
+
+PistonQueue handles a proxy transfer request. Your login plugin or lobby
+must request that transfer after login succeeds. PistonQueue does not
+authenticate players or initiate the transfer. Keep the proxy's existing
+authentication settings.
+
+1. Set `enableSourceServer: true` in the proxy plugin's `config.yml`.
+2. In the same queue group, add the lobby name to `sourceServers`, the game
+   server to `targetServers` and the waiting server to `queueServers`.
+   Use the names registered on the proxy.
+3. Check that the lobby requests a transfer to the game server. A request
+   for another server or a cancelled transfer leaves the queue unchanged.
+4. With a free slot, the player reaches the game server. If the queue is
+   required, the player enters the waiting server once. Check `alwaysQueue`,
+   reserved slots and existing entries when the result differs.
+
+### The waiting server is down
+
+With `kickWhenDown: true`, the proxy requires every server in
+`rawKickWhenDownServers` to be online. Keep `%QUEUE_SERVERS%` there if
+waiting servers are mandatory. If direct joins should still work when the
+game server has room, require only the game server.
+
+```yaml
+kickWhenDown: true
+rawKickWhenDownServers:
+  - '%TARGET_SERVER%'
+```
+
+In this configuration the proxy still checks the waiting servers. If a
+player must queue, it chooses an online waiting server. If none are available,
+the player sees `queueUnavailableMessage` and can reconnect after recovery.
+The plugin creates no queue entry for that attempt. Allow the configured
+number of successful checks in `minOnlineChecks` before retrying.
 
 ## 🌈 Community
 

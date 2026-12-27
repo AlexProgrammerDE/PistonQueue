@@ -42,14 +42,10 @@ import net.pistonmaster.pistonqueue.shared.queue.logic.UsernameValidator;
 import net.pistonmaster.pistonqueue.shared.wrapper.PlayerWrapper;
 
 import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class QueueListenerShared {
-  private final PistonQueuePlugin plugin;
   @Getter
   private final ServerStatusManager serverStatusManager;
-  private final QueueEnvironment queueEnvironment;
   private final QueuePlacementCoordinator queuePlacementCoordinator;
   private final QueueMoveProcessor queueMoveProcessor;
   private final UsernameValidator usernameValidator;
@@ -61,9 +57,7 @@ public abstract class QueueListenerShared {
   }
 
   private QueueListenerShared(PreparedListener prepared) {
-    this.plugin = prepared.plugin();
     this.serverStatusManager = prepared.serverStatusManager();
-    this.queueEnvironment = prepared.queueEnvironment();
     this.queuePlacementCoordinator = prepared.queuePlacementCoordinator();
     this.queueMoveProcessor = prepared.queueMoveProcessor();
     this.usernameValidator = prepared.usernameValidator();
@@ -86,15 +80,22 @@ public abstract class QueueListenerShared {
     QueueAvailabilityCalculator availabilityCalculator = new QueueAvailabilityCalculator();
     QueueEntryFactory queueEntryFactory = new QueueEntryFactory(queueEnvironment, queueServerSelector);
     ShadowBanService shadowBanService = new StorageShadowBanService();
-    QueuePlacementCoordinator queuePlacementCoordinator = new QueuePlacementCoordinator(queueEnvironment, availabilityCalculator, queueEntryFactory,shadowBanService);
+    QueuePlacementCoordinator queuePlacementCoordinator = new QueuePlacementCoordinator(queueEnvironment, availabilityCalculator, queueEntryFactory, shadowBanService);
     QueueCleaner queueCleaner = new QueueCleaner(queueEnvironment);
     QueueRecoveryHandler recoveryHandler = new QueueRecoveryHandler(queueEnvironment);
     QueueConnector queueConnector = new QueueConnector(queueEnvironment, availabilityCalculator, shadowBanService);
     QueueMoveProcessor queueMoveProcessor = new QueueMoveProcessor(queueEnvironment, queueCleaner, recoveryHandler, queueConnector);
-    return new PreparedListener(plugin, serverStatusManager, queueEnvironment, queuePlacementCoordinator, queueMoveProcessor, usernameValidator, shadowBanKickHandler, kickEventHandler);
+    return new PreparedListener(serverStatusManager, queuePlacementCoordinator, queueMoveProcessor, usernameValidator, shadowBanKickHandler, kickEventHandler);
   }
 
-  private record PreparedListener(PistonQueuePlugin plugin, ServerStatusManager serverStatusManager, QueueEnvironment queueEnvironment, QueuePlacementCoordinator queuePlacementCoordinator, QueueMoveProcessor queueMoveProcessor, UsernameValidator usernameValidator, ShadowBanKickHandler shadowBanKickHandler, KickEventHandler kickEventHandler) {}
+  private record PreparedListener(
+    ServerStatusManager serverStatusManager,
+    QueuePlacementCoordinator queuePlacementCoordinator,
+    QueueMoveProcessor queueMoveProcessor,
+    UsernameValidator usernameValidator,
+    ShadowBanKickHandler shadowBanKickHandler,
+    KickEventHandler kickEventHandler
+  ) {}
 
   protected void onPreLogin(PQPreLoginEvent event) {
     usernameValidator.validateUsername(event);

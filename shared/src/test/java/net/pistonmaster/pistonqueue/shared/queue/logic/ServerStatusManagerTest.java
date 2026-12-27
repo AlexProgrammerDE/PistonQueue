@@ -1,15 +1,47 @@
 package net.pistonmaster.pistonqueue.shared.queue.logic;
 
 import net.pistonmaster.pistonqueue.shared.config.Config;
+import net.pistonmaster.pistonqueue.shared.plugin.PistonQueuePlugin;
 import net.pistonmaster.pistonqueue.shared.queue.ServerStatusManager;
+import net.pistonmaster.pistonqueue.shared.wrapper.ServerInfoWrapper;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
 class ServerStatusManagerTest {
+
+  @Test
+  void lostRegistrationAndFailedChecksClearAvailabilityWithoutFloodingLogs() {
+    var plugin = mock(PistonQueuePlugin.class);
+    var server = mock(ServerInfoWrapper.class);
+    var config = QueueTestUtils.createConfigWithSingleQueueType(1);
+    config.setMinOnlineChecks(1);
+    var status = new ServerStatusManager(() -> config);
+    when(server.isOnline()).thenReturn(true);
+    when(plugin.getServer("queue")).thenReturn(Optional.of(server));
+    status.check(plugin, "queue");
+    assertTrue(status.getOnlineServers().contains("queue"));
+
+    when(plugin.getServer("queue")).thenReturn(Optional.empty());
+    status.check(plugin, "queue");
+    status.check(plugin, "queue");
+    assertTrue(status.getOnlineServers().isEmpty());
+    verify(plugin).warning(contains("queue"));
+
+    when(plugin.getServer("queue")).thenReturn(Optional.of(server));
+    status.check(plugin, "queue");
+    assertTrue(status.getOnlineServers().contains("queue"));
+    when(server.isOnline()).thenThrow(new IllegalStateException("timed out"));
+    status.check(plugin, "queue");
+    status.check(plugin, "queue");
+    assertTrue(status.getOnlineServers().isEmpty());
+    verify(plugin).error(contains("timed out"));
+  }
 
   @Test
   void onlyOnlineAfterConfiguredCount() {

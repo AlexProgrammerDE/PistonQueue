@@ -91,7 +91,14 @@ public final class Config {
   private boolean kickWhenDown = false;
   private String serverDownKickMessage = "%server_name% &6is down please try again later :(";
 
-  @Comment("%TARGET_SERVER%, %QUEUE_SERVERS% and %SOURCE_SERVER% are placeholders for the server names")
+  @Comment("Shown when a player needs the queue but all monitored queue servers are offline.")
+  private String queueUnavailableMessage = "&6The queue is unavailable. Please reconnect in a moment.";
+
+  @Comment({
+    "With kickWhenDown enabled, each server in this list is required for every admission.",
+    "Use only %TARGET_SERVER% to allow direct joins when the queue is offline and the target has room.",
+    "Placeholders: %TARGET_SERVER%, %QUEUE_SERVERS% and %SOURCE_SERVER%."
+  })
   private List<String> rawKickWhenDownServers = new ArrayList<>(List.of(
     "%TARGET_SERVER%",
     "%QUEUE_SERVERS%"
@@ -123,8 +130,8 @@ public final class Config {
   private boolean forceTargetServer = false;
 
   @Comment({
-    "Set this to true if you're a lobby or cracked/offline mode server.",
-    "This option is required for those setups to work. Make your proxy sends source -> target."
+    "Enable this when a lobby or login plugin requests a transfer from a source to a target.",
+    "Add the origin to sourceServers. PistonQueue waits for the transfer request."
   })
   private boolean enableSourceServer = false;
 
@@ -218,6 +225,7 @@ public final class Config {
     pauseQueueIfTargetDownMessage = source.pauseQueueIfTargetDownMessage;
     kickWhenDown = source.kickWhenDown;
     serverDownKickMessage = source.serverDownKickMessage;
+    queueUnavailableMessage = source.queueUnavailableMessage;
     rawKickWhenDownServers = new ArrayList<>(source.rawKickWhenDownServers);
     ifTargetDownSendToQueue = source.ifTargetDownSendToQueue;
     ifTargetDownSendToQueueMessage = source.ifTargetDownSendToQueueMessage;
@@ -323,6 +331,10 @@ public final class Config {
     return serverDownKickMessage;
   }
 
+  public String queueUnavailableMessage() {
+    return queueUnavailableMessage;
+  }
+
   public List<String> kickWhenDownServers() {
     return Collections.unmodifiableList(kickWhenDownServers);
   }
@@ -336,6 +348,9 @@ public final class Config {
     }
     if (kickWhenDown) {
       servers.addAll(kickWhenDownServers);
+      for (QueueGroup group : queueGroupList) {
+        servers.addAll(group.queueServers());
+      }
     }
     return Collections.unmodifiableSet(servers);
   }

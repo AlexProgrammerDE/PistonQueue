@@ -27,7 +27,15 @@ import java.util.Optional;
 public interface PQServerPreConnectEvent {
   PlayerWrapper getPlayer();
 
+  default Optional<String> getSource() {
+    return getPlayer().getCurrentServer();
+  }
+
   Optional<String> getTarget();
 
   void setTarget(String server);
+
+  default void deny(String message) {
+    getPlayer().disconnect(message);
+  }
 }

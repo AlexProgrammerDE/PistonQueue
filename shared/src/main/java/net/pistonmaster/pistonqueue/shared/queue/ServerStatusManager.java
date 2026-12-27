@@ -1,6 +1,7 @@
 package net.pistonmaster.pistonqueue.shared.queue;
 
 import net.pistonmaster.pistonqueue.shared.config.Config;
+import net.pistonmaster.pistonqueue.shared.plugin.PistonQueuePlugin;
 
 import java.util.Map;
 import java.util.Set;
@@ -12,9 +13,33 @@ public class ServerStatusManager {
   private final Supplier<Config> configSupplier;
 
   private final Map<String, Integer> onlinePingCounts = new ConcurrentHashMap<>();
+  private final Set<String> reportedOutages = ConcurrentHashMap.newKeySet();
 
   public ServerStatusManager(Supplier<Config> configSupplier) {
     this.configSupplier = configSupplier;
+  }
+
+  public void check(PistonQueuePlugin plugin, String server) {
+    try {
+      var registration = plugin.getServer(server);
+      if (registration.isPresent() && registration.get().isOnline()) {
+        online(server);
+        reportedOutages.remove(server);
+        return;
+      }
+
+      offline(server);
+      if (reportedOutages.add(server)) {
+        plugin.warning(registration.isEmpty()
+          ? "Server '%s' is missing. Check the proxy server names in config.yml.".formatted(server)
+          : "Server '%s' is offline. PistonQueue will keep checking it.".formatted(server));
+      }
+    } catch (RuntimeException failure) {
+      offline(server);
+      if (reportedOutages.add(server)) {
+        plugin.error("Could not check server '%s': %s".formatted(server, failure.getMessage()));
+      }
+    }
   }
 
   public void online(String server) {
@@ -41,6 +66,7 @@ public class ServerStatusManager {
 
   public void retainServers(Set<String> servers) {
     onlinePingCounts.keySet().removeIf(server -> !servers.contains(server));
+    reportedOutages.retainAll(servers);
   }
 
   // For testing purposes so we can assert there is no overflow risk

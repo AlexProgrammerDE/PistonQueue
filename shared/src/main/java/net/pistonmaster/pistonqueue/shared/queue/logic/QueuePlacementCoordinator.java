@@ -58,14 +58,14 @@ public final class QueuePlacementCoordinator {
       return;
     }
 
-    if (!config.enableSourceServer() && player.getCurrentServer().isPresent()) {
+    if (!config.enableSourceServer() && event.getSource().isPresent()) {
       return;
     }
 
     if (config.kickWhenDown()) {
       for (String server : config.kickWhenDownServers()) {
         if (!environment.onlineServers().contains(server)) {
-          player.disconnect(config.serverDownKickMessage());
+          event.deny(config.serverDownKickMessage());
           return;
         }
       }
@@ -87,7 +87,7 @@ public final class QueuePlacementCoordinator {
   }
 
   private boolean isSourceToTarget(PQServerPreConnectEvent event, QueueGroup group) {
-    Optional<String> previousServer = event.getPlayer().getCurrentServer();
+    Optional<String> previousServer = event.getSource();
     return previousServer.isPresent()
       && group.sourceServers().contains(previousServer.get())
       && event.getTarget().isPresent()

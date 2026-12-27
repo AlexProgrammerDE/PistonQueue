@@ -143,6 +143,81 @@ class QueuePlacementCoordinatorTest {
   }
 
   @Test
+  void optionalQueueOutageStillAllowsDirectAdmissionWhenThereIsRoom() {
+    Config config = QueueTestUtils.createConfigWithSingleQueueType(1);
+    config.setKickWhenDown(true);
+    config.setRawKickWhenDownServers(List.of("%TARGET_SERVER%"));
+    var context = context(config, Set.of("target"));
+    var player = context.plugin().registerPlayer("Example");
+    var event = QueueTestUtils.preConnectEvent(player, "target");
+
+    context.coordinator().handlePreConnect(event);
+
+    assertFalse(player.isDisconnected());
+    assertEquals("target", event.getTarget().orElseThrow());
+    assertTrue(QueueTestUtils.defaultQueueType(config).getQueueMap().isEmpty());
+    assertTrue(player.getMessages().isEmpty());
+    assertEquals(Set.of("target", "queue"), config.serversRequiringOnlineChecks());
+  }
+
+  @Test
+  void unavailableQueueStopsAdmissionWhenFullWithoutLeavingAnEntry() {
+    Config config = QueueTestUtils.createConfigWithSingleQueueType(1);
+    config.setKickWhenDown(true);
+    config.setRawKickWhenDownServers(List.of("%TARGET_SERVER%"));
+    var type = QueueTestUtils.defaultQueueType(config);
+    type.getPlayersWithTypeInTarget().set(1);
+    var context = context(config, Set.of("target"));
+    var player = context.plugin().registerPlayer("Example");
+    var event = QueueTestUtils.preConnectEvent(player, "target");
+
+    context.coordinator().handlePreConnect(event);
+
+    assertTrue(player.isDisconnected());
+    assertEquals(config.queueUnavailableMessage(), player.getDisconnectMessage());
+    assertTrue(player.getMessages().isEmpty());
+    assertTrue(type.getQueueMap().isEmpty());
+  }
+
+  @Test
+  void requiredQueueOutageAlwaysRespectsTheOperatorPolicy() {
+    Config config = QueueTestUtils.createConfigWithSingleQueueType(1);
+    config.setKickWhenDown(true);
+    config.setRawKickWhenDownServers(List.of("%TARGET_SERVER%", "%QUEUE_SERVERS%"));
+    var context = context(config, Set.of("target"));
+    var player = context.plugin().registerPlayer("Example");
+    context.coordinator().handlePreConnect(QueueTestUtils.preConnectEvent(player, "target"));
+
+    assertTrue(player.isDisconnected());
+    assertEquals(config.serverDownKickMessage(), player.getDisconnectMessage());
+    assertTrue(QueueTestUtils.defaultQueueType(config).getQueueMap().isEmpty());
+  }
+
+  @Test
+  void retriesAfterRecoveryAndNeverChoosesAnOfflineQueueServer() {
+    Config config = QueueTestUtils.createConfigWithSingleQueueType(1);
+    var groups = config.queueGroupDefinitions();
+    groups.get("default").setQueueServers(List.of("first", "second"));
+    config.setQueueGroupDefinitions(groups);
+    config.setAlwaysQueue(true);
+    config.setKickWhenDown(true);
+    config.setRawKickWhenDownServers(List.of("%TARGET_SERVER%"));
+    var online = QueueTestUtils.onlineServers("target");
+    var context = context(config, online);
+    var firstTry = context.plugin().registerPlayer("First");
+    context.coordinator().handlePreConnect(QueueTestUtils.preConnectEvent(firstTry, "target"));
+    assertTrue(firstTry.isDisconnected());
+    var player = context.plugin().registerPlayer("Second");
+    online.add("second");
+    var event = QueueTestUtils.preConnectEvent(player, "target");
+    context.coordinator().handlePreConnect(event);
+
+    assertEquals("second", event.getTarget().orElseThrow());
+    assertFalse(player.isDisconnected());
+    assertEquals(Set.of(player.getUniqueId()), QueueTestUtils.defaultQueueType(config).getQueueMap().keySet());
+  }
+
+  @Test
   void disconnectsWhenRequiredServerDown() {
     Config config = QueueTestUtils.createConfigWithSingleQueueType(1);
     String targetServer = QueueTestUtils.defaultTargetServer(config);

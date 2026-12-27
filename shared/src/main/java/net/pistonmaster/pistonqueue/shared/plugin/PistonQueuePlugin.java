@@ -121,18 +121,7 @@ public interface PistonQueuePlugin {
       for (String server : servers) {
         CompletableFuture.runAsync(() -> {
           try {
-            Optional<ServerInfoWrapper> serverInfoWrapper = getServer(server);
-
-            if (serverInfoWrapper.isPresent()) {
-              if (serverInfoWrapper.get().isOnline()) {
-                queueListener.getServerStatusManager().online(server);
-              } else {
-                warning("Server %s is down!!!".formatted(server));
-                queueListener.getServerStatusManager().offline(server);
-              }
-            } else {
-              warning("Server \"%s\" not set up!!! Check out: https://github.com/AlexProgrammerDE/PistonQueue/wiki/FAQ#server-not-set-up-error".formatted(server));
-            }
+            queueListener.getServerStatusManager().check(this, server);
           } finally {
             latch.countDown();
           }

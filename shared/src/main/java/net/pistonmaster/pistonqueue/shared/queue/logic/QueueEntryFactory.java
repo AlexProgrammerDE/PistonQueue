@@ -42,11 +42,14 @@ public final class QueueEntryFactory {
   }
 
   public void enqueue(PlayerWrapper player, QueueGroup group, QueueType type, PQServerPreConnectEvent event, boolean serverFull, Config config) {
-    player.sendPlayerList(type.getHeader(), type.getFooter());
-
+    Optional<String> queue = queueServerSelector.findAvailableQueueServer(group);
+    if (queue.isEmpty()) {
+      event.deny(config.queueUnavailableMessage());
+      return;
+    }
     Optional<String> originalTarget = event.getTarget();
-    String selectedQueueServer = queueServerSelector.selectQueueServer(group);
-    event.setTarget(selectedQueueServer);
+    event.setTarget(queue.get());
+    player.sendPlayerList(type.getHeader(), type.getFooter());
 
     Map<UUID, QueueType.QueuedPlayer> queueMap = type.getQueueMap();
     String queueTarget;

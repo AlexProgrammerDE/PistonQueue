@@ -42,23 +42,31 @@ public final class QueueServerSelector {
   ///
   /// @param group the queue group to select a server from
   /// @return the selected queue server name
-  /// @throws IllegalStateException if no queue servers are configured for the group
+  /// @throws IllegalStateException if no queue server is available for the group
   public String selectQueueServer(QueueGroup group) {
+    return findAvailableQueueServer(group)
+      .orElseThrow(() -> new IllegalStateException("No queue servers available for group: " + group.name()));
+  }
+
+  Optional<String> findAvailableQueueServer(QueueGroup group) {
     List<String> queueServers = group.queueServers();
+    if (environment.config().kickWhenDown()) {
+      queueServers = queueServers.stream().filter(environment.onlineServers()::contains).toList();
+    }
     if (queueServers.isEmpty()) {
-      throw new IllegalStateException("No queue servers configured for group: " + group.name());
+      return Optional.empty();
     }
 
     if (queueServers.size() == 1) {
-      return queueServers.getFirst();
+      return Optional.of(queueServers.getFirst());
     }
 
     LoadBalancingStrategy strategy = environment.config().queueLoadBalancing();
-    return switch (strategy) {
+    return Optional.of(switch (strategy) {
       case ROUND_ROBIN -> selectRoundRobin(queueServers);
       case LEAST_PLAYERS -> selectLeastPlayers(queueServers);
       case RANDOM -> selectRandom(queueServers);
-    };
+    });
   }
 
   private String selectRoundRobin(List<String> queueServers) {

@@ -56,7 +56,9 @@ public final class QueueListenerBungee extends QueueListenerShared implements Li
 
   @EventHandler
   public void onSend(ServerConnectEvent event) {
-    onPreConnect(wrap(event));
+    if (!event.isCancelled()) {
+      onPreConnect(wrap(event));
+    }
   }
 
   @EventHandler
@@ -74,6 +76,12 @@ public final class QueueListenerBungee extends QueueListenerShared implements Li
       @Override
       public Optional<String> getTarget() {
         return Optional.of(event.getTarget().getName());
+      }
+
+      @Override
+      public void deny(String message) {
+        event.setCancelled(true);
+        getPlayer().disconnect(message);
       }
 
       @Override
