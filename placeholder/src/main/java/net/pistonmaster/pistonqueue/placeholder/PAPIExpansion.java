@@ -51,6 +51,6 @@ public final class PAPIExpansion extends PlaceholderExpansion {
 
   @Override
   public int hashCode() {
-    return Objects.hash(getIdentifier());
+    return Objects.hashCode(getIdentifier());
   }
 }

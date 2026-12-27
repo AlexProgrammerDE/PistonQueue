@@ -125,9 +125,8 @@ public final class PistonQueueVelocity implements PistonQueuePlugin {
       } else {
         info("You're up to date!");
       }
-    } catch (IOException e) {
-      error("Could not check for updates!");
-      logger.error("Update check failed", e);
+    } catch (IOException | RuntimeException e) {
+      logger.warn("Could not check for updates", e);
     }
 
     info("Scheduling tasks");

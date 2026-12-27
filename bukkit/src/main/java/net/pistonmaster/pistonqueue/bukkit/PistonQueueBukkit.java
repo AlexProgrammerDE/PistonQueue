@@ -130,8 +130,8 @@ public final class PistonQueueBukkit extends JavaPlugin {
       } else {
         log.info(ChatColor.BLUE + "You're up to date!");
       }
-    } catch (IOException e) {
-      log.log(Level.SEVERE, "Could not check for updates!", e);
+    } catch (IOException | RuntimeException e) {
+      log.log(Level.WARNING, "Could not check for updates", e);
     }
   }
 

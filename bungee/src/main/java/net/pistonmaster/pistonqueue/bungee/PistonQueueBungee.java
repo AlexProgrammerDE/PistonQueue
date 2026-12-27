@@ -99,9 +99,8 @@ public final class PistonQueueBungee extends Plugin implements PistonQueuePlugin
       } else {
         info(ChatColor.BLUE + "You're up to date!");
       }
-    } catch (IOException e) {
-      error("Could not check for updates!");
-      getLogger().log(Level.SEVERE, "Update check failed", e);
+    } catch (IOException | RuntimeException e) {
+      getLogger().log(Level.WARNING, "Could not check for updates", e);
     }
 
     info(ChatColor.BLUE + "Scheduling tasks");
