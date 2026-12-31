@@ -9,7 +9,7 @@ java {
     }
 }
 
-val velocityApiVersion = "4.4.1"
+val velocityApiVersion = "4.4.2"
 
 dependencies {
     implementation(projects.pistonqueueShared)
